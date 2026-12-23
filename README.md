@@ -1,1 +1,42 @@
-# V2 ERP Android
+# PROMAX ERP Android Studio - source package
+
+## Build
+1. Extract ZIP, open folder PROMAXERP in Android Studio.
+2. Install Android SDK Platform 35 and JDK 17 (Android Studio bundled JDK is suitable).
+3. Let Gradle sync and download dependencies with internet.
+4. Build > Build APK(s). Install generated app-debug.apk on your Android device.
+5. Grant camera permission. Test Scan, camera photo in an ERP upload field, and download.
+
+## Configuration
+- Home URL is `https://lgs.my.id/v2/` in MainActivity.java (assumed; edit if necessary).
+- Android package `id.my.lgs.erp`.
+- Minimum Android 6 (API 23).
+- Camera scanner uses ML Kit bundled barcode scanning, all supported formats (EAN-13, Code 128, QR, etc.).
+- Scan button sends text to focused web input and dispatches input/change/Enter keydown, plus `promaxNativeScan` event. **Some ERP forms require a custom integration** because synthetic Enter events are not trusted browser events and do not submit every form. In such a case listen for `promaxNativeScan` in your PHP page JavaScript.
+- Hardware RDT scanner should use its own keyboard wedge configuration; this app does not reconfigure the hardware scanner.
+- Photo chooser works for HTML file inputs; live getUserMedia camera permission only granted to https://lgs.my.id.
+- Downloads saved in app-specific Downloads folder, not necessarily visible in shared Downloads on all Android versions.
+
+## Testing checklist
+- Login, scan EAN-13/Code128/QR, mode Auto/Confirm, flash, back navigation.
+- Focus a PROMAX form input then scan; verify that module actually processes Enter.
+- Test photo upload via a real `<input type="file" accept="image/*">`.
+- Test live web camera via getUserMedia and Android permission prompt.
+- Test authenticated file download and camera permission denial.
+
+## Limitations
+- Source project only, not a compiled APK. Gradle build and device tests were not run here.
+- No guarantee that existing PROMAX web forms handle scanner result without JS integration.
+- No custom autofocus/zoom controls, background scan service, scanner sound, or automatic keyboard hiding implemented.
+
+## GitHub Actions (no Android Studio required)
+1. Create an empty GitHub repository, e.g. `promax-erp-android`.
+2. Extract this ZIP locally. Upload the **contents** of the `PROMAXERP` folder to the repository root, including the hidden `.github` folder. GitHub web uploader may not preserve empty directories (none required).
+3. Commit to the `main` branch. Open **Actions > Build PROMAX Android APK > Run workflow** (or wait for push trigger).
+4. After successful run, click workflow run > Artifacts > `PROMAX-ERP-debug-APK` to download the APK zip.
+5. Unzip and install `app-debug.apk` on the Android phone. This is a debug APK for testing, not a Play Store signed release.
+
+## Branding
+- New generated logo is in `app/src/main/res/drawable-nodpi/promax_logo.png`.
+- The Android launcher uses this logo as its icon. Dark navy loading splash appears while initial page loads.
+- Visual in this file was generated with Microsoft Copilot.
