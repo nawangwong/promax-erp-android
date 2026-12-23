@@ -17,7 +17,7 @@ import java.io.File;
 import java.io.IOException;
 
 public class MainActivity extends AppCompatActivity {
- private static final String HOME="https://lgs.my.id/v2/";
+ private static final String HOME="https://lgs.my.id/rent/backend/v2/login.php";
  private WebView web; private ValueCallback<Uri[]> upload; private Uri photoUri; private PermissionRequest pendingPermission;
  private boolean confirmScan=false; private static final int PICK=21,SCAN=22,CAMERA_PERMISSION=23;
  @Override public void onCreate(Bundle state){super.onCreate(state);
