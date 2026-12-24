@@ -1,0 +1,65 @@
+name: Generate PROMAX Signing Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate Android Keystore
+        env:
+          STORE_PASS: ${{ secrets.PROMAX_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.PROMAX_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PROMAX_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+
+          test -n "$STORE_PASS"
+          test -n "$KEY_PASS"
+          test -n "$KEY_ALIAS"
+
+          keytool -genkeypair \
+            -keystore promax-release.jks \
+            -storetype PKCS12 \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA \
+            -keysize 3072 \
+            -validity 10000 \
+            -dname "CN=PROMAX ERP, O=PROMAX" \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -noprompt
+
+      - name: Encrypt Keystore Backup
+        env:
+          BACKUP_PASS: ${{ secrets.PROMAX_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          test -n "$BACKUP_PASS"
+
+          openssl enc -aes-256-cbc \
+            -pbkdf2 -iter 200000 -salt \
+            -in promax-release.jks \
+            -out promax-release.jks.enc \
+            -pass env:BACKUP_PASS
+
+          rm promax-release.jks
+
+      - name: Upload Encrypted Backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROMAX-Encrypted-Signing-Key
+          path: promax-release.jks.enc
+          retention-days: 7
