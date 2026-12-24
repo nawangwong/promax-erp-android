@@ -17,16 +17,16 @@ import java.io.File;
 import java.io.IOException;
 
 public class MainActivity extends AppCompatActivity {
- private static final String HOME="https://lgs.my.id/rent/backend/v2/login.php";
- private WebView web; private ValueCallback<Uri[]> upload; private Uri photoUri; private PermissionRequest pendingPermission;
+ private static final String HOME="https://lgs.my.id/v2/login.php";
+ private UpdateManager updater; private WebView web; private ValueCallback<Uri[]> upload; private Uri photoUri; private PermissionRequest pendingPermission;
  private boolean confirmScan=false; private static final int PICK=21,SCAN=22,CAMERA_PERMISSION=23;
  @Override public void onCreate(Bundle state){super.onCreate(state);
-  getWindow().setFlags(1024,1024);
+  getWindow().setFlags(1024,1024); updater=new UpdateManager(this);
   LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);
   LinearLayout toolbar=new LinearLayout(this);
   Button scan=new Button(this);scan.setText("◉ SCAN");scan.setOnClickListener(v->openScanner());toolbar.addView(scan,new LinearLayout.LayoutParams(0,-2,1));
   Button mode=new Button(this);mode.setText("AUTO");mode.setOnClickListener(v->{confirmScan=!confirmScan;mode.setText(confirmScan?"KONFIRMASI":"AUTO");});toolbar.addView(mode,new LinearLayout.LayoutParams(0,-2,1));
-  Button reload=new Button(this);reload.setText("↻");reload.setOnClickListener(v->web.reload());toolbar.addView(reload,new LinearLayout.LayoutParams(0,-2,1));toolbar.setBackgroundColor(0xff0b1738);layout.addView(toolbar);
+  Button reload=new Button(this);reload.setText("↻");reload.setOnClickListener(v->web.reload());toolbar.addView(reload,new LinearLayout.LayoutParams(0,-2,1));Button settings=new Button(this);settings.setText("⚙");settings.setContentDescription("Settings dan Update");settings.setOnClickListener(v->updater.settings());toolbar.addView(settings,new LinearLayout.LayoutParams(0,-2,1));toolbar.setBackgroundColor(0xff0b1738);layout.addView(toolbar);
   web=new WebView(this);layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));FrameLayout shell=new FrameLayout(this);shell.addView(layout);setContentView(shell);
   // Branded loading screen, automatically removed when the ERP page finishes loading.
   FrameLayout splash=new FrameLayout(this);splash.setBackgroundColor(0xff081533);
@@ -48,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
    }
   });
   web.setDownloadListener((url,agent,disposition,mime,length)->{if(!url.startsWith("https://lgs.my.id/")){Toast.makeText(this,"Download hanya dari server ERP",Toast.LENGTH_SHORT).show();return;}DownloadManager.Request req=new DownloadManager.Request(Uri.parse(url));req.addRequestHeader("Cookie",CookieManager.getInstance().getCookie(url));req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);req.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,URLUtil.guessFileName(url,disposition,mime));((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);Toast.makeText(this,"Download dimulai",Toast.LENGTH_SHORT).show();});
-  web.loadUrl(HOME);
+  web.loadUrl(HOME); updater.check(false);
  }
  private void openScanner(){startActivityForResult(new Intent(this,ScannerActivity.class).putExtra("confirm",confirmScan),SCAN);}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);
@@ -57,5 +57,5 @@ public class MainActivity extends AppCompatActivity {
  }
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==CAMERA_PERMISSION&&pendingPermission!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)pendingPermission.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});else pendingPermission.deny();pendingPermission=null;}}
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){if(upload!=null)upload.onReceiveValue(null);if(pendingPermission!=null)pendingPermission.deny();web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){if(upload!=null)upload.onReceiveValue(null);if(pendingPermission!=null)pendingPermission.deny();updater.cleanup();web.destroy();super.onDestroy();}
 }

@@ -40,3 +40,14 @@
 - New generated logo is in `app/src/main/res/drawable-nodpi/promax_logo.png`.
 - The Android launcher uses this logo as its icon. Dark navy loading splash appears while initial page loads.
 - Visual in this file was generated with Microsoft Copilot.
+
+### GitHub OTA Update (v1.1.0)
+- Home page: https://lgs.my.id/v2/login.php.
+- Tap the Settings gear, confirm the preconfigured public GitHub repository `nawangwong/promax-erp-android` (editable as `owner/repo`), and tap **Simpan & Cek Update**. This value is stored locally on each device. After that, app checks GitHub Releases at startup.
+- Publish a GitHub Release with a tag such as `v1.2.0` and a signed `.apk` asset. Increase `versionCode` and `versionName` in `app/build.gradle` before each release. The release tag must match `versionName`.
+- To use `.github/workflows/release-apk.yml`, create a permanent Android signing keystore securely outside the repository and configure GitHub Actions secrets `PROMAX_KEYSTORE_BASE64`, `PROMAX_STORE_PASSWORD`, `PROMAX_KEY_ALIAS`, `PROMAX_KEY_PASSWORD`. Never commit keystore or passwords. Example base64 command: `base64 -w 0 promax-release.jks`.
+- Push a matching `v1.1.0` tag (or run the release workflow manually). Workflow builds a signed release APK and publishes it to GitHub Releases. Use a public repository for unauthenticated GitHub API access. Verify release workflow permissions allow writing releases.
+- **Migration:** the original debug APK is signed with an ephemeral GitHub runner debug key. A release-signed APK will not install over it. Uninstall the old debug APK **once** (back up app data first), then install the first release APK. Future release APKs signed with the SAME permanent key update in place.
+- Android may request **Install unknown apps** permission and final installation confirmation. Updates cannot silently install on ordinary Android devices. If the app is closed while downloading, reopen and retry the update.
+- Version comparison is based on numeric release tags. Only publish APKs you trust. This implementation does not verify an APK checksum separately; Android verifies its signing certificate on update.
+- Build and device installation have not been verified in this environment. Test first on a non-production Android device.
