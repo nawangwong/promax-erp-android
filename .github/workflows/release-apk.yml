@@ -35,15 +35,26 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Restore signing key
+           - name: Restore signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.PROMAX_KEYSTORE_BASE64 }}
+          ENCRYPTED_KEYSTORE: ${{ secrets.PROMAX_ENCRYPTED_KEYSTORE_BASE64 }}
+          BACKUP_PASSWORD: ${{ secrets.PROMAX_BACKUP_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" || {
-            echo "Missing signing key secret"
-            exit 1
-          }
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/promax-release.jks"
+          set -euo pipefail
+
+          test -n "$ENCRYPTED_KEYSTORE"
+          test -n "$BACKUP_PASSWORD"
+
+          printf '%s' "$ENCRYPTED_KEYSTORE" | base64 -d > "$RUNNER_TEMP/promax-release.jks.enc"
+
+          openssl enc -d -aes-256-cbc \
+            -pbkdf2 -iter 200000 \
+            -in "$RUNNER_TEMP/promax-release.jks.enc" \
+            -out "$RUNNER_TEMP/promax-release.jks" \
+            -pass env:BACKUP_PASSWORD
+
+          test -s "$RUNNER_TEMP/promax-release.jks"
+          rm -f "$RUNNER_TEMP/promax-release.jks.enc"
 
       - name: Build signed APK
         env:
