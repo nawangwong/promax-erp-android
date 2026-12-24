@@ -12,8 +12,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-
-      steps:
+    steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
@@ -23,21 +22,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Locate Android SDK manager
+        shell: bash
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-
+          set -euo pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-
           if [ ! -f "$SDKMANAGER" ]; then
             SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)
           fi
-
+          test -f "$SDKMANAGER"
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
 
       - name: Install SDK packages
         run: |
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -50,18 +48,10 @@ jobs:
           BACKUP_PASSWORD: ${{ secrets.PROMAX_BACKUP_PASSWORD }}
         run: |
           set -euo pipefail
-
           test -n "$ENCRYPTED_KEYSTORE"
           test -n "$BACKUP_PASSWORD"
-
           printf '%s' "$ENCRYPTED_KEYSTORE" | base64 -d > "$RUNNER_TEMP/promax-release.jks.enc"
-
-          openssl enc -d -aes-256-cbc \
-            -pbkdf2 -iter 200000 \
-            -in "$RUNNER_TEMP/promax-release.jks.enc" \
-            -out "$RUNNER_TEMP/promax-release.jks" \
-            -pass env:BACKUP_PASSWORD
-
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$RUNNER_TEMP/promax-release.jks.enc" -out "$RUNNER_TEMP/promax-release.jks" -pass env:BACKUP_PASSWORD
           test -s "$RUNNER_TEMP/promax-release.jks"
           rm -f "$RUNNER_TEMP/promax-release.jks.enc"
 
@@ -78,20 +68,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
-
           test -n "$VERSION"
-
           TAG="v$VERSION"
-
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists"
             exit 1
           fi
-
-          gh release create "$TAG" \
-            app/build/outputs/apk/release/app-release.apk \
-            --title "PROMAX ERP $TAG" \
-            --notes "PROMAX ERP Android signed release" \
-            --latest
+          gh release create "$TAG" app/build/outputs/apk/release/app-release.apk --title "PROMAX ERP $TAG" --notes "PROMAX ERP Android signed release" --latest
